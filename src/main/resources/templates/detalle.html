@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle del CVE</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+    <!-- HEADER: Botón volver y Botón tema -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <a href="/" class="btn btn-secondary">← Volver al Dashboard</a>
+
+        <a id="btn-theme" class="btn btn-outline-secondary d-flex align-items-center justify-content-center"
+           style="width: 40px; height: 40px; cursor: pointer; text-decoration: none;">🌙</a>
+    </div>
+
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h3 class="m-0" th:text="${cve.cveId}">CVE-ID</h3>
+            <span class="badge fs-5" th:classappend="${cve.baseScore >= 8.0 ? 'bg-danger' : (cve.baseScore >= 4.0 ? 'bg-warning text-dark' : 'bg-success')}"
+                  th:text="'CVSS: ' + ${cve.baseScore}">Score
+            </span>
+        </div>
+        <div class="card-body">
+            <h5 class="text-muted">Descripción Original (NVD):</h5>
+            <p class="lead" th:text="${cve.description}">Descripción...</p>
+
+            <hr class="my-4">
+
+            <h4 class="text-success mb-3">✨ Análisis y Mitigación (Generado por IA)</h4>
+
+            <!-- CONTENEDOR DE CARGA (Aparece primero) -->
+            <div id="ai-container" class="p-4 border rounded" style="min-height: 120px;">
+                <div class="d-flex align-items-center text-success">
+                    <div class="spinner-border me-3" role="status"></div>
+                    <strong class="fs-5">Gemini AI está analizando el vector de ataque...</strong>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- ACÁ SE INYECTARÁ LA ALERTA DE EXPLOIT -->
+    <div id="exploit-container" class="mt-4">
+        <div class="text-center text-muted small">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+            Buscando exploits públicos en GitHub...
+        </div>
+    </div>
+</div>
+
+<!-- EL SCRIPT ASÍNCRONO -->
+<script th:inline="javascript">
+    document.addEventListener("DOMContentLoaded", function() {
+        // Thymeleaf inyecta el ID del CVE desde Java hacia JavaScript
+        const cveId = /*[[${cve.cveId}]]*/ 'ID_NULO';
+        const aiContainer = document.getElementById('ai-container');
+
+        // Hacemos la petición silenciosa a nuestra nueva API
+        fetch('/api/cve/' + cveId + '/mitigacion')
+            .then(response => response.text())
+            .then(htmlGeneradoPorIa => {
+                // Cuando llega la respuesta, quitamos el spinner y metemos el texto
+                aiContainer.innerHTML = htmlGeneradoPorIa;
+                aiContainer.classList.add('bg-success', 'bg-opacity-10', 'border-success');
+            })
+            .catch(error => {
+                aiContainer.innerHTML = '<span class="text-danger"><b>Error de conexión:</b> No se pudo cargar la mitigación inteligente.</span>';
+            });
+        // Búsqueda de Exploit en GitHub
+        const exploitContainer = document.getElementById('exploit-container');
+
+        fetch('/api/cve/' + cveId + '/exploit')
+            .then(response => response.text())
+            .then(htmlGenerado => {
+                exploitContainer.innerHTML = htmlGenerado;
+            })
+            .catch(error => {
+                exploitContainer.innerHTML = ''; // Si falla silenciosamente, lo borramos
+            });
+    });
+
+</script>
+
+<!-- (Asegurate de poner acá abajo también el script del modo oscuro que hicimos arriba) -->
+</body>
+</html>
+
+<script>
+    // Aplicar el tema guardado al cargar la página
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-bs-theme', savedTheme);
+    document.getElementById('btn-theme').innerText = savedTheme === 'dark' ? '☀️' : '🌙';
+
+    // Lógica del botón
+    document.getElementById('btn-theme').addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-bs-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        document.getElementById('btn-theme').innerText = newTheme === 'dark' ? '☀️' : '🌙';
+    });
+</script>

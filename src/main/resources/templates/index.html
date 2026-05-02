@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CVE Tracker - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary m-0">🛡️ CVE Tracker Dashboard</h2>
+
+        <!-- CONTENEDOR DERECHO: Botón Tema + Formulario -->
+        <div class="d-flex align-items-center gap-3">
+
+            <!-- BOTÓN TEMA (Afuera del form, alineado y tamaño cuadrado) -->
+            <a id="btn-theme" class="btn btn-outline-secondary d-flex align-items-center justify-content-center"
+               style="width: 40px; height: 40px; cursor: pointer; text-decoration: none;">🌙</a>
+
+            <!-- BARRA DE BÚSQUEDA -->
+            <form method="get" action="/" class="d-flex m-0">
+                <input type="text" name="keyword" class="form-control me-2"
+                       placeholder="Buscar vulnerabilidad..."
+                       th:value="${keyword}">
+                <button type="submit" class="btn btn-outline-primary">Buscar</button>
+                <a href="/" class="btn btn-outline-secondary ms-2" th:if="${keyword != null}">Limpiar</a>
+            </form>
+
+        </div>
+    </div>
+
+
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table class="table table-hover table-striped">
+                <thead class="table-dark">
+                <tr>
+                    <th scope="col" style="width: 15%">CVE ID</th>
+                    <th scope="col" style="width: 10%">Severidad</th>
+                    <th scope="col">Descripción</th>
+                    <th scope="col">Acción</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- La fila principal. TODO lo de cada CVE tiene que ir acá adentro -->
+                <tr th:each="vuln : ${cvePage.content}">
+
+                    <td class="fw-bold" th:text="${vuln.cveId}">CVE-XXXX</td>
+
+                    <td>
+                            <span class="badge"
+                                  th:classappend="${vuln.baseScore >= 8.0 ? 'bg-danger' : (vuln.baseScore >= 4.0 ? 'bg-warning text-dark' : 'bg-success')}"
+                                  th:text="${vuln.baseScore}">0.0
+                            </span>
+                    </td>
+
+                    <td th:text="${vuln.description}">Descripción</td>
+
+                    <!-- ACÁ AGREGAMOS LA CELDA NUEVA, DENTRO DEL MISMO TR -->
+                    <td>
+                        <a th:href="@{/cve/{id}(id=${vuln.cveId})}" class="btn btn-sm btn-outline-success">✨ Solución IA</a>
+                    </td>
+
+                </tr>
+
+                <!-- Mensaje si no hay resultados (cambiamos colspan a 4) -->
+                <tr th:if="${cvePage.empty}">
+                    <td colspan="4" class="text-center text-muted">No se encontraron vulnerabilidades.</td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- PAGINACIÓN BOOTSTRAP -->
+            <nav th:if="${cvePage.totalPages > 1}" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <!-- Botón Anterior -->
+                    <li class="page-item" th:classappend="${cvePage.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/(page=${cvePage.number - 1}, keyword=${keyword})}">Anterior</a>
+                    </li>
+
+                    <!-- Información de página -->
+                    <li class="page-item disabled">
+                        <span class="page-link">Página <span th:text="${cvePage.number + 1}"></span> de <span th:text="${cvePage.totalPages}"></span></span>
+                    </li>
+
+                    <!-- Botón Siguiente -->
+                    <li class="page-item" th:classappend="${cvePage.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/(page=${cvePage.number + 1}, keyword=${keyword})}">Siguiente</a>
+                    </li>
+                </ul>
+            </nav>
+
+        </div>
+    </div>
+</div>
+
+<footer class="text-center mt-5 mb-4 text-muted small">
+    <p>This product uses the NVD API but is not endorsed or certified by the NVD.</p>
+</footer>
+
+</body>
+</html>
+
+<script>
+    // Aplicar el tema guardado al cargar la página
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-bs-theme', savedTheme);
+    document.getElementById('btn-theme').innerText = savedTheme === 'dark' ? '☀️' : '🌙';
+
+    // Lógica del botón
+    document.getElementById('btn-theme').addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-bs-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        document.getElementById('btn-theme').innerText = newTheme === 'dark' ? '☀️' : '🌙';
+    });
+</script>
