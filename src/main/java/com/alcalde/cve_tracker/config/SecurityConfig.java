@@ -38,20 +38,22 @@ public class SecurityConfig {
 
     // 3. LAS REGLAS: Qué rutas están protegidas y cómo entramos
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        // Cualquier petición a nuestra app requiere estar autenticado
+                        // Agregamos rutas comunes de navegadores que no deben requerir login ni guardarse
+                        .requestMatchers("/", "/css/**", "/js/**", "/favicon.ico", "/.well-known/**").permitAll()
+
+                        .requestMatchers("/suscribirse", "/api/cve/**", "/cve/{id}").authenticated()
                         .anyRequest().authenticated()
                 )
-                // Usamos el formulario de login que trae Spring por defecto
-                .formLogin(form -> form
+                .formLogin(login -> login
+                        // El 'false' es clave: si venía de una URL guardada, va a esa URL.
+                        // Si entró directo al login, va al "/"
+                        .defaultSuccessUrl("/", false)
                         .permitAll()
                 )
-                // Permitimos que cualquiera pueda desloguearse
-                .logout(logout -> logout
-                        .permitAll()
-                );
+                .logout(logout -> logout.permitAll());
 
         return http.build();
     }

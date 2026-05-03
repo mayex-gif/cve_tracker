@@ -1,23 +1,32 @@
 package com.alcalde.cve_tracker.controller;
 
+import com.alcalde.cve_tracker.entity.Subscriber;
 import com.alcalde.cve_tracker.entity.Vulnerability;
 import com.alcalde.cve_tracker.repository.VulnerabilityRepository;
+import com.alcalde.cve_tracker.repository.SubscriberRepository;
+import com.alcalde.cve_tracker.service.EmailService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class CveWebController {
 
     private final VulnerabilityRepository repository;
+    private final SubscriberRepository subscriberRepository;
+    private final EmailService emailService;
 
-    public CveWebController(VulnerabilityRepository repository, com.alcalde.cve_tracker.service.GeminiAiService aiService) {
+    public CveWebController(VulnerabilityRepository repository, com.alcalde.cve_tracker.service.GeminiAiService aiService
+    , SubscriberRepository subscriberRepository, EmailService emailService) {
         this.repository = repository;
         this.aiService = aiService;
+        this.subscriberRepository = subscriberRepository;
+        this.emailService = emailService;
     }
 
     @GetMapping("/")
@@ -63,5 +72,28 @@ public class CveWebController {
             return "detalle";
         }
         return "redirect:/";
+    }
+
+//    @PostMapping("/suscribirse")
+//    public String procesarSuscripcion(@RequestParam String email, @RequestParam String technologies) {
+//        // Limpiamos espacios y pasamos a minúsculas para que la búsqueda sea más robusta
+//        String techLimpia = technologies.toLowerCase().trim();
+//        subscriberRepository.save(new Subscriber(email, techLimpia));
+//        return "redirect:/?suscrito=true";
+//    }
+    @PostMapping("/suscribirse")
+    public String procesarSuscripcion(@RequestParam String email, @RequestParam String technologies) {
+        // 1. Guardamos en la DB
+        String techLimpia = technologies.toLowerCase().trim();
+        subscriberRepository.save(new Subscriber(email, techLimpia));
+
+        // 2. PRUEBA DE ENVÍO: Mandamos un mail de confirmación inmediato
+        try {
+            emailService.enviarAlerta(email, "BIENVENIDA", "Has activado las alertas para: " + techLimpia);
+        } catch (Exception e) {
+            System.err.println("❌ Error enviando mail de prueba: " + e.getMessage());
+        }
+
+        return "redirect:/?suscrito=true";
     }
 }
