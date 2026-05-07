@@ -61,9 +61,6 @@ Para proteger las credenciales, el sistema no incluye contraseñas hardcodeadas.
 
 El proyecto se encuentra en fase MVP. Las siguientes características están planificadas para futuras versiones:
 
-- [ ] **Frontend Dashboard:** Interfaz gráfica interactiva con Thymeleaf o React para visualizar métricas y buscar CVEs.
-- [ ] **Análisis con IA (Gemini):** Integración con Google Gemini para traducir descripciones técnicas y sugerir pasos de mitigación automáticos.
-- [ ] **Cazador de Exploits:** Integración con la API de GitHub para buscar repositorios que contengan pruebas de concepto (PoC) para vulnerabilidades críticas.
 - [ ] **Despliegue en la Nube:** Configuración de CI/CD para despliegue en un VPS.
 
 ## 🤝 Contribuciones
